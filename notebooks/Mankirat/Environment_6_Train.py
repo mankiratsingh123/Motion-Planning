@@ -1,6 +1,8 @@
+"""Make Sure to run for only 50,000 steps to test reward structure and make sure carla is running."""
+
 from stable_baselines3 import PPO
 import os
-from env_6_stage6 import CarEnv
+from Enviornment_6 import CarEnv
 import time
 
 print("Starting 50,000-step test run...")

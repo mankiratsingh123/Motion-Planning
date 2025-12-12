@@ -2,12 +2,12 @@ import time
 import gym
 import numpy as np
 from stable_baselines3 import PPO
-from env_6_stage6 import CarEnv
+from Enviornment_6 import CarEnv
 
 print("\nLoading Stage-6 Traffic model (Flight Recorder Mode)...\n")
 
 # --- UPDATE YOUR MODEL PATH HERE ---
-model_path = "models/1765167697/ppo_traffic_stage6_1803248_step_safe_slow_model.zips"
+model_path = "models/1765344663 ( Stage 6 Experiments)/ppo_traffic_stage6_2653248_steps" # Change As Needed
 model = PPO.load(model_path)
 
 env = CarEnv()
@@ -68,6 +68,7 @@ for ep in range(1, EPISODES + 1):
         # Live Print (Simplified)
         if step % 20 == 0:
             status = "TRAFFIC" if "dist_to_lead" in info else "OPEN ROAD"
+
             print(f"[Step {step}] {status} | Dist: {dist:.1f}m | Speed: {speed:.0f} | Brake: {brake_val:.2f} | Steer: {steer_val:.2f}")
 
         if done:
@@ -75,7 +76,7 @@ for ep in range(1, EPISODES + 1):
             print(f">>> EPISODE ENDED: {reason.upper()}")
             
             status = "PASSED" if reason == "timeout" else "FAILED"
-            
+
             # Save averages for this episode
             episode_summaries.append({
                 "ep": ep,
@@ -88,6 +89,7 @@ for ep in range(1, EPISODES + 1):
                 "avg_herror": np.mean(log_herror),
                 "avg_ferror": np.mean(log_ferror)
             })
+    
             break
 
 # ==========================================

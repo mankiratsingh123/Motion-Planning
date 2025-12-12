@@ -1,14 +1,14 @@
 project:
-  type: book              # keep book features & numbering
-  output-dir: _output       # put everything in one place
+  type: book              
+  output-dir: _output       
 
   render:
     - index.qmd            
 book:
-  title: "Final Project Report"  # Change to your title of the project
-  subtitle: Sub-title of the Project. # Change to your sub-title of the project
-  author: "Name of Student(s)"
-  date: May 18, 2025
+  title: "Motion Planning Algorithms for Autonomous Vehicles"  
+  subtitle: "Bridging the Gap: From Stable Local Agents to Federated Learning" 
+  author: "Mankirat Singh"
+  date: December 10, 2025
   reader-mode: true
   page-footer:
     left: |
@@ -20,8 +20,18 @@ book:
   site-url: https://sabudh.org/
   repo-url: https://github.com//
   repo-branch: main
+
   chapters:
-    - index.qmd
+      - index.qmd
+      - chapters/preface.qmd
+      - chapters/abstract.qmd
+      - chapters/intro.qmd
+      - chapters/eda.qmd
+      - chapters/methodology.qmd
+      - chapters/results.qmd
+      - chapters/conclusion.qmd
+      - chapters/references.qmd
+
 # Update the following to your references file
 bibliography: references.bib
 
@@ -35,7 +45,7 @@ format:
     toc: true
     number-sections: true
     # Change the following to your names
-    author-meta: "Dr. Sukhjit Singh Sehra"
+    author-meta: "Mankirat Singh"
 
   # # ── 2. PDF (single file) ─────────────────────────────────
   titlepage-pdf:
@@ -51,7 +61,7 @@ format:
     titlepage-header: "The Publisher"
     # Change the following to your names
     titlepage-footer: |
-      last name, first name; last name, first name of authors\
+      Mankirat Singh
     coverpage: "great-wave"
     coverpage-bg-image: "_extensions/nmfs-opensci/titlepage/images/TheGreatWaveoffKanagawa.jpeg"
     coverpage-title: "Sabudh Passion Project"

@@ -1,35 +1,58 @@
 # Pre-Processing and Exploratory Data Analysis
-Once you have your dataset, you need to preprocess it to make it suitable for machine learning. This includes cleaning the data, handling missing values, encoding categorical variables, and scaling numerical features. This step is crucial as the accuracy of your model will depend on the quality of your data. 
-
 
 ## Dataset Collection
 
+Unlike traditional supervised learning projects that utilize static historical datasets, this project operates within a **Continuous Simulation Environment**. The data generation pipeline is dynamic, with the agent interacting with the **CARLA Simulator** to generate synthetic driving data in real-time.
+
+* **Source:** CARLA Simulator (Town04 and Town05 maps).
+* **Data Stream:** The primary data source is a continuous stream of images captured by a vehicle-mounted camera at a frequency of 20-30 FPS.
+* **Sensors Used:**
+    * **Semantic Segmentation Camera:** Provides pixel-wise classification of the environment.
+    * **Collision Sensor:** Detects physical impacts with static or dynamic objects.
+    * **Lane Invasion Sensor:** Detects when the vehicle wheels cross lane markings.
+
+By using a simulator, we overcome the data scarcity problem common in autonomous driving, allowing us to generate infinite "episodes" of driving scenarios, including edge cases (crashes) that would be dangerous to collect in the real world @gulzar2021.
+
 ## Data Pre-processing
 
-Some issues to consider to be included:
-- Are there missing values in your data? Is there any pattern in whether or not a particular value is missing? How will the missing values be dealt with? 
+Raw RGB camera data is often noisy and contains high-frequency textures (shadows, weather effects, road cracks) that are irrelevant to motion planning. To ensure the Reinforcement Learning agent focuses only on structural road features, we implemented a robust pre-processing pipeline.
 
-- Are there problems because of data size (rows or columns)? Are some algorithms more affected? Can you come up with any solutions?
+**1. Semantic Segmentation**
+Instead of using raw RGB images, we utilized CARLA's Semantic Segmentation sensor. This sensor automatically classifies every pixel in the image into categories such as Road, Lane Marking, Vehicle, and Obstacle.
+* **Benefit:** This acts as a perfect "noise filter," effectively removing lighting variations, shadows, and texture details that might confuse the neural network.
 
-- If you are doing any clustering, are there clusters in the data? How many? How well separated are they? Do different methods agree on the number of clusters?
+**2. Region of Interest (ROI) Cropping**
+The original camera resolution is $240 \times 320$ pixels. However, the upper portion of the image typically contains the sky and distant background, which provide little value for immediate trajectory planning.
+* **Technique:** We apply a rigorous crop to focus on the "drivable surface."
+* **Implementation:** We retain only the bottom 50% of the image height (`HEIGHT_REQUIRED_PORTION = 0.5`) and the central 90% of the image width (`WIDTH_REQUIRED_PORTION = 0.9`).
+* **Result:** This reduces the dimensionality of the input space, allowing the model to train faster and focus on the road geometry.
 
-- Is scaling of the variables an issue? For what methods?
+**3. Normalization and Dimension Expansion**
+To facilitate the convergence of the Convolutional Neural Network (CNN), pixel values are normalized from the integer range $[0, 255]$ to the floating-point range $[0.0, 1.0]$.
+$$I_{norm} = \frac{I_{raw}}{255.0}$$
+Finally, the image is reshaped to add a batch dimension, making it compatible with the TensorFlow/Keras input layer structure `(1, Height, Width, Channels)`.
 
-- Are there outliers in the data? How did you deal with them? 
+## Exploratory Data Analysis and Visualisations
 
-- Does transforming the data simplify any analysis?
+In the context of Deep Reinforcement Learning, EDA primarily involves analyzing the **Observation Space** (what the agent sees) and the **Action Space** (what the agent can do).
 
-## Exploratory Data Analysis and Visualisations 
+### Observation Space Analysis
+The raw visual input is high-dimensional ($120 \times 288 \times 3$ pixels after cropping). Feeding this directly into an RL agent (PPO) is computationally expensive. Therefore, we analyzed the latent features extracted by our pre-trained CNN.
 
-Some of the steps, included here:
+* **Feature Extraction:** The raw image is passed through a Convolutional Neural Network (CNN) backbone.
+* **Latent State:** The CNN compresses the image into a compact feature vector of shape **$(7, 18, 8)$**.
+* **Analysis:** This compressed representation encodes the "semantic essence" of the road—specifically the curvature of the lane lines and the relative position of the car. This ensures the agent makes decisions based on geometry rather than pixel noise.
 
-- Data visualization: Data visualization is the process of creating graphs and charts to help you understand the patterns and trends in the data. This step can help you identify outliers and anomalies in the data.
+### Action Space Analysis
+We transitioned from a discrete action space (simple "Left/Right" commands) to a continuous control space to achieve smoother driving.
 
-- Statistical analysis: Statistical analysis involves applying statistical methods to the data to identify patterns, trends, and relationships. This step can help you identify correlations between variables and understand the distribution of the data.
+* **Steering:** Continuous value $\in [-1.0, 1.0]$.
+    * *EDA Insight:* Early experiments showed that the agent utilized extreme values (-1 or 1) too frequently, leading to "zig-zag" oscillation.
+* **Throttle/Brake:** Continuous value $\in [0.0, 1.0]$.
+    * *EDA Insight:* We observed that without a "comfort" penalty, the agent would rapidly toggle between full throttle and full brake.
 
-- Feature selection: Feature selection is the process of selecting the most important variables that will be used in the machine learning model. This step can help you identify which variables are most predictive and which variables can be ignored.
-
-- Dimensionality reduction: Dimensionality reduction is the process of reducing the number of variables in the data set. This step can help you reduce the complexity of the model and improve its performance.
-
-
-## Other Related Sections (Optional)
+### Reward Distribution Analysis
+A critical part of our exploratory analysis was tuning the reward signal. We analyzed the "Reward Density" to ensure the agent learns effectively.
+* **Sparse Rewards:** Events like "Reaching Goal" or "Collision" happen rarely. Relying only on these leads to slow learning.
+* **Dense Rewards:** We engineered continuous feedback signals, such as "Lane Center Distance" (calculated every frame) and "Speed Alignment" (rewarded for every km/h closer to target).
+* **Conclusion:** Our analysis confirmed that a dense, shaped reward function is necessary to stabilize the PPO algorithm in the early stages of training.

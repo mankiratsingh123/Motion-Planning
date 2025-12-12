@@ -1,3 +1,9 @@
 # Preface {.unnumbered}
 
-Write your content.
+This report documents the final "Passion Project" submitted to the Sabudh Foundation as part of the Data Science and Artificial Intelligence internship program. The focus of this work is the development and stabilization of motion planning algorithms for autonomous vehicles, specifically designed to serve as a robust foundation for future Federated Learning applications.
+
+The motivation for this project arose from a critical gap in the current research landscape. While theoretical literature emphasizes the privacy and scalability benefits of Federated Reinforcement Learning (FRL) for autonomous fleets, practical experimentation is often hindered by the lack of stable, open-source local agents. Most publicly available baselines for autonomous driving struggle with basic tasks such as consistent lane-keeping or speed control, making them unsuitable for complex distributed learning protocols.
+
+This report details our engineering journey to "fix" these broken baselines. By implementing a rigorous curriculum learning approach—spanning six distinct stages of development—we successfully engineered a "Stage 6" autonomous agent capable of predictive curve anticipation, adaptive cruise control, and interactive collision avoidance in the CARLA simulator.
+
+We would like to express our sincere gratitude to our mentors at the Sabudh Foundation for their invaluable guidance and technical insights. We also acknowledge the open-source community, particularly the developers of the CARLA simulator and OpenAI Gym, whose tools made this research possible.

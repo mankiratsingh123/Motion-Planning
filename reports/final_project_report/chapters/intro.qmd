@@ -1,30 +1,50 @@
 # Introduction
 
-See this how you can add a reference, @knuth84.
-
 ## Overview
+
+The automotive industry is currently undergoing a paradigm shift from human-centric driving to fully autonomous systems. This transition promises to revolutionize transportation by reducing traffic accidents, optimizing fuel efficiency, and minimizing congestion. At the core of this transformation lies the challenge of **Motion Planning**—the ability of an autonomous agent to navigate dynamic environments while obeying traffic rules and ensuring passenger safety.
+
+While Level 2 and Level 3 autonomy (Advanced Driver Assistance Systems) are becoming common, achieving Level 4 and Level 5 autonomy requires algorithms that can handle complex, stochastic interactions with unpredictable agents. Traditional approaches often rely on rigid, rule-based logic that fails to generalize in unseen scenarios. Consequently, the research community is increasingly turning toward **Deep Reinforcement Learning (DRL)**, which allows agents to learn optimal driving policies through trial and error in simulated environments.
+
+However, the path to deploying DRL in the real world is obstructed by two major hurdles: **Data Privacy** and **Model Stability**. Collecting the massive datasets required to train these models centrally poses significant privacy risks and bandwidth costs. Federated Learning (FL) offers a decentralized solution, but it requires reliable, high-performing local agents to function effectively. This project addresses the critical need for a stable, privacy-ready local motion planner.
 
 ### Existing System
 
-## Objectives of Project (Must be clearly, precisely defined and must be covered in the work)
+The landscape of motion planning is currently divided into two dominant methodologies: Classical approaches and Learning-based approaches.
 
- 
+**1. Classical Graph-Search Methods**
+Historically, motion planning has been dominated by graph-search algorithms such as **A***, **Dijkstra**, and **Rapidly-exploring Random Trees (RRT)**. As noted by @zhou2022, these methods excel in static, structured environments where the location of obstacles is known a priori. They provide mathematical guarantees of path optimality and collision avoidance. However, they struggle computationally in highly dynamic environments (e.g., merging onto a busy highway) where the state space changes continuously. They lack the "intuition" to anticipate the future behavior of other drivers, leading to conservative and jerky driving behaviors.
 
+**2. Reinforcement Learning (RL) Approaches**
+To overcome the limitations of static planning, recent literature has shifted towards Learning-based approaches. Policy Gradient methods, such as **Proximal Policy Optimization (PPO)** and **Deep Deterministic Policy Gradient (DDPG)**, have demonstrated superior capability in handling continuous control spaces. Unlike rule-based systems, these agents can learn complex behaviors—such as overtaking or nudging—simply by maximizing a reward function.
 
+**3. The Privacy & Safety Bottleneck**
+Despite the potential of RL, its deployment is hindered by safety and privacy concerns.
+* **Safety in Coordination:** Advanced maneuvers requires complex coordination between vehicles. @xie2022 demonstrate that safe overtaking requires distributed protocols to maintain platoon stability, which single-agent RL often fails to master without explicit communication.
+* **Privacy via Federated Learning:** Centralized training of RL models requires transmitting raw, sensitive sensor data (camera feeds, GPS logs) to a central cloud, raising privacy concerns. @fu2023 propose **Selective Federated Reinforcement Learning (SFRL)** as a solution. In this paradigm, vehicles train locally and share only model gradients, preserving data privacy.
 
+**4. The Practical Gap (Problem Statement)**
+While the theoretical benefits of Federated Learning are clear, practical implementation requires a robust "Local Client"—a stable, self-driving car agent that can run on consumer hardware. A review of open-source repositories (such as the *SelfDrive* project by Vadim7s) reveals a significant gap in quality. Existing baselines often suffer from:
+* **Instability:** Agents frequently exhibit "zig-zag" oscillation due to poorly tuned reward functions.
+* **Lack of Predictive Logic:** Models react only to immediate lane errors, failing to anticipate curves or lead-vehicle braking.
+* **Convergence Failures:** Basic PPO implementations often collapse after 50,000 steps, failing to learn meaningful policies.
 
+These "broken" baselines cannot serve as nodes in a Federated Learning network. Therefore, before Federated Learning can be realized, there is an urgent need to engineer a **stabilized, modular RL agent** capable of reliable Stage-6 autonomy.
 
+## Objectives of Project
 
+The primary objective of this project is to bridge the gap between theoretical Federated Learning requirements and the practical instability of open-source RL agents. We aim to engineer a robust local planner that serves as a foundational node for future privacy-preserving networks.
 
+The specific objectives are as follows:
 
+**1. Stabilization of Lateral and Longitudinal Control**
+The first objective is to eliminate the control instability inherent in basic RL implementations. We aim to design a composite reward function that penalizes high-frequency steering oscillations (jerk) and enforcing smooth control transitions. This involves moving beyond simple "Lane Center Distance" metrics to more sophisticated **Vector Alignment** rewards that align the vehicle's heading with the road geometry.
 
+**2. Implementation of Predictive Safety Horizons**
+To ensure passenger comfort and safety, the agent must be proactive rather than reactive. We aim to implement a **Predictive Horizon** (Stage 5) that queries road curvature data 3.0 meters ahead of the vehicle. This will allow the agent to calculate a "Safe Cornering Speed" and decelerate *before* entering a turn, mimicking human driving behavior.
 
+**3. Interactive Traffic Management**
+A truly autonomous agent must handle interactions with other vehicles. We aim to implement an **Adaptive Cruise Control** logic (Stage 6) using a "Hot Stove" reward mechanism. The objective is for the agent to autonomously detect lead vehicles, match their speed in safe zones, and execute emergency braking in danger zones without external rule-based overrides.
 
-
-
-
-
-
-
-
-
+**4. Enabling Federated Learning Readiness**
+Finally, the overarching goal is to deliver a code-structure that is "Federated Learning Ready." By stabilizing the local training loop and ensuring consistent convergence on consumer GPUs, we provide the necessary infrastructure for future researchers to implement Selective Federated Reinforcement Learning (SFRL) protocols.
