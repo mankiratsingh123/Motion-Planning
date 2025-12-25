@@ -1,9 +1,21 @@
-<!-- Include all the files in the order of combining into the file report -->
-{{< include chapters/preface.qmd >}}
-{{< include chapters/abstract.qmd >}}
-{{< include chapters/intro.qmd >}}
-{{< include chapters/eda.qmd >}}
-{{< include chapters/methodology.qmd >}}
-{{< include chapters/results.qmd >}}
-{{< include chapters/conclusion.qmd >}}
-{{< include chapters/references.qmd >}}
+# Preface {.unnumbered}
+
+This report documents the final "Passion Project" submitted to the Sabudh Foundation as part of the Data Science and Artificial Intelligence internship program. The focus of this work is the development and stabilization of motion planning algorithms for autonomous vehicles, specifically designed to serve as a robust foundation for future Federated Learning applications.
+
+The motivation for this project arose from a critical gap in the current research landscape. While theoretical literature emphasizes the privacy and scalability benefits of Federated Reinforcement Learning (FRL) for autonomous fleets, practical experimentation is often hindered by the lack of stable, open-source local agents. 
+
+
+
+This report details our engineering journey to "fix" these broken baselines. By implementing a rigorous curriculum learning approach—spanning six distinct stages of development—we successfully engineered a "Stage 6" autonomous agent capable of predictive curve anticipation, adaptive cruise control, and interactive collision avoidance in the CARLA simulator.
+
+**Acknowledgments**
+
+We would like to express our sincere gratitude to our mentors at the Sabudh Foundation for their invaluable guidance and technical insights. We also acknowledge the open-source community, particularly the developers of the CARLA simulator and OpenAI Gym, whose tools made this research possible.
+
+**AI Disclosure**
+Large Language Models (LLMs) and Generative AI tools were utilized during the preparation of this report to assist with technical documentation, code formatting (Quarto/Markdown), and stylistic refinement. However, all experimental data, methodology design (including the 6-stage curriculum), and technical conclusions were independently developed and verified by the project contributors.
+
+**Project Contributors:**
+* Mankirat Singh
+* Tejaswani
+* Tapaspreet Singh

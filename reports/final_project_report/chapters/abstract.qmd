@@ -1,3 +1,20 @@
-# Abstract {.unnumbered}
+# Abstract
 
-Type here the abstract of the project.
+Autonomous driving systems based on **Deep Reinforcement Learning (DRL)** have shown strong potential in continuous control tasks; however, practical implementations often suffer from instability, reward exploitation, and poor convergence, particularly in open-source baselines. These shortcomings limit their applicability as reliable local planners and prevent their integration into privacy-preserving training paradigms such as **Federated Learning**.
+
+
+
+This project addresses these challenges by engineering a stabilized, curriculum-trained motion planning agent using **Proximal Policy Optimization (PPO)** in the **CARLA simulator**. Instead of learning all driving behaviors simultaneously, the agent is trained through a **six-stage Curriculum Learning framework**, progressively acquiring:
+1. Lane centering
+2. Speed regulation
+3. Smooth control
+4. Predictive cornering
+5. Traffic-aware adaptive cruise control. 
+
+A modular architecture separates perception and control, leveraging a pre-trained **Convolutional Neural Network (CNN)** to extract semantically meaningful features from semantic segmentation images.
+
+
+
+Experimental evaluation demonstrates that the final **Stage-6 agent achieves 80–90% success rates** across multiple evaluation runs, with zero off-road failures and consistent lane-keeping behavior. The agent reliably follows lead vehicles and maintains stability over extended time horizons on consumer-grade hardware. Failure analysis reveals remaining limitations, including conservative speed profiles, under-utilized braking, and sensitivity to lead-vehicle distance estimation during directional changes.
+
+Despite these limitations, the proposed system provides a **robust and reproducible local motion-planning pipeline** suitable for future Federated Reinforcement Learning research. The results show that carefully designed curriculum progression and reward shaping are sufficient to transform unstable reinforcement learning baselines into reliable autonomous driving agents, establishing a practical foundation for scalable, privacy-aware autonomous systems.

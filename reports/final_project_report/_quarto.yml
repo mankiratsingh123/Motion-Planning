@@ -1,29 +1,26 @@
 project:
   type: book              
   output-dir: _output       
-
-  render:
-    - index.qmd            
+        
 book:
   title: "Motion Planning Algorithms for Autonomous Vehicles"  
   subtitle: "Bridging the Gap: From Stable Local Agents to Federated Learning" 
-  author: "Mankirat Singh"
-  date: December 10, 2025
+  author: "Mankirat Singh, Tejaswani, Tapaspreet Singh"
+  date: December 20, 2025
   reader-mode: true
   page-footer:
     left: |
-      Yadav, M., & Sehra, S. S. (2025). 
+      Tejaswani, T. Singh, & M. Singh (2025) 
     right: |
       This book template was built with <a href="https://quarto.org/">Quarto</a>, Courtesy Dr. Sukhjit Singh Sehra.
-  # cover-image: cover.jpg
-  # favicon: cover.jpg
+  cover-image: /img/Motion planning.png
+  favicon: /img/Motion planning.png
   site-url: https://sabudh.org/
-  repo-url: https://github.com//
+  repo-url: https://github.com/SabudhFoundation/batch-15-motion-planning-algorithms
   repo-branch: main
 
   chapters:
       - index.qmd
-      - chapters/preface.qmd
       - chapters/abstract.qmd
       - chapters/intro.qmd
       - chapters/eda.qmd
@@ -45,7 +42,7 @@ format:
     toc: true
     number-sections: true
     # Change the following to your names
-    author-meta: "Mankirat Singh"
+    author-meta: "Tejaswani, Tapaspreet Singh, Mankirat Singh"
 
   # # ── 2. PDF (single file) ─────────────────────────────────
   titlepage-pdf:
@@ -53,8 +50,8 @@ format:
     classoption: ["oneside", "open=any"]
     number-sections: true
     toc: true
-    lof: true
-    lot: true
+    lof: false
+    lot: false
     titlepage: "bg-image"
     titlepage-bg-image: "img/corner-logo.png"
     titlepage-logo: "img/sabudh.png"

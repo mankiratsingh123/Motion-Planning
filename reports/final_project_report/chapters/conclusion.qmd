@@ -1,3 +1,95 @@
 # Conclusion
 
-Conclude by summarizing the key findings of the analysis, discussing the implications of the results, and suggesting areas for future research.
+This project set out to address a critical but often overlooked gap in autonomous driving research: the lack of stable, modular, and privacy-ready local Reinforcement Learning (RL) motion planners suitable for future Federated Learning deployments. While much of the existing literature focuses on algorithmic novelty, practical open-source implementations frequently suffer from instability, reward exploitation, and poor generalization—rendering them unusable as federated clients.
+
+Through systematic analysis and redesign, this work demonstrated that instability in RL-based driving agents is not an inherent limitation of Reinforcement Learning, but rather a consequence of poorly structured training objectives and monolithic learning setups. By adopting a 6-stage Curriculum Learning framework, the agent was able to progressively acquire lateral control, speed regulation, smooth actuation, predictive cornering behavior, and traffic-aware decision-making.
+
+Empirical evaluation in the CARLA simulator showed that the final Stage-6 PPO agent achieved 80–90% episode success rates, with zero off-road failures and consistent lane-centering behavior. The agent successfully learned to follow lead vehicles, maintain safe distances, and sustain stable driving over extended time horizons. These results validate the effectiveness of dense reward shaping, vector alignment, predictive look-ahead, and zone-based traffic logic in stabilizing continuous-control RL policies.
+
+However, the results also highlight important limitations. Failure case analysis revealed that collisions predominantly occurred during early-episode instability and sharp curvature scenarios, where the agent relied excessively on steering corrections instead of anticipatory braking. This indicates that while the agent is functionally stable, it is not yet safety-optimal, particularly under aggressive or highly dynamic conditions. Emergency deceleration remains under-utilized, and braking behavior requires further reinforcement.
+
+Despite these limitations, the primary contribution of this work lies not in claiming full autonomy, but in delivering a robust and reproducible local motion-planning pipeline. The resulting architecture is explicitly designed to be Federated Learning ready, with stable convergence on consumer hardware and clean separation between perception, control, and reward logic. This makes it a suitable foundational client for future Selective Federated Reinforcement Learning (SFRL) research, where multiple vehicles can collaboratively improve global policies without sharing raw sensor data.
+
+In conclusion, this project demonstrates that carefully engineered curriculum design and reward structuring are sufficient to transform unstable RL baselines into reliable autonomous driving agents. While further work is required to improve braking robustness and multi-agent coordination, the proposed system represents a meaningful step toward scalable, privacy-preserving autonomous driving frameworks.
+
+---
+
+## Limitations and Future Work
+
+While the proposed system demonstrates stable and consistent behavior in structured traffic-following scenarios, several limitations remain. These are not incidental bugs but expected challenges in scaling reinforcement learning–based motion planners toward higher autonomy levels.
+
+### Identified Limitations
+
+#### Limited Emergency Braking Utilization
+Although braking is explicitly included in the action space and rewarded in high-risk scenarios, empirical evaluation revealed that the agent under-utilizes braking in practice.
+* The policy predominantly relies on steering corrections and throttle modulation rather than active deceleration.
+* In sharp curvature or sudden lead-vehicle behavior changes, braking responses are often delayed or insufficient.
+* This indicates that while braking is technically learnable, the reward dominance of forward progress still biases the policy away from aggressive deceleration.
+
+#### Lead-Vehicle Distance Estimation Instability
+A critical failure mode was observed when the lead vehicle changes direction or deviates from the ego vehicle’s forward axis.
+* In such cases, the projected longitudinal distance to the lead vehicle momentarily collapses to zero or near-zero.
+* This triggers a cascade of large negative rewards, even when no imminent collision is present.
+* The agent responds defensively, often slowing excessively or destabilizing its trajectory.
+* This highlights a limitation of the current one-dimensional distance projection method, which assumes aligned vehicle headings and does not account for lateral displacement or road topology.
+
+#### Conservative Speed Profile
+The final Stage-6 policy exhibits overly cautious speed behavior, typically operating in the range of 9–14 km/h, even in low-risk, open-road conditions.
+* While this improves stability and reduces catastrophic failures, it limits realism.
+* The agent prioritizes safety over efficiency, resulting in sub-human driving speeds.
+* This behavior is consistent with dense safety-oriented reward shaping but is unsuitable for realistic highway or urban driving benchmarks.
+
+#### Limited Traffic Complexity
+Current evaluations involve single lead-vehicle scenarios with minimal interaction diversity.
+* There is no exposure to multi-vehicle merging, overtaking, or bidirectional traffic.
+* The agent does not yet learn negotiation behaviors or cooperative driving strategies.
+* As a result, the policy’s generalization to dense, multi-agent traffic remains untested.
+
+#### Absence of High-Level Navigation
+The current system operates under local motion planning only, without global route awareness.
+* The agent does not receive navigation commands (e.g., left/right turns, destination goals).
+* All behavior is reactive to immediate lane geometry and lead-vehicle proximity.
+* Without a navigation layer, the system cannot be considered end-to-end autonomous.
+
+---
+
+### Future Work Directions
+
+#### 1. Robust Distance Modeling
+Future work will replace the current projected-distance metric with:
+* Lane-aligned Frenet coordinates
+* Time-to-Collision (TTC) estimation
+* Multi-point lead-vehicle tracking
+This will prevent false danger-zone activations during lane changes or curved road segments.
+
+
+
+#### 2. Braking-Centric Safety Curriculum
+A dedicated Emergency Braking Curriculum Stage will be introduced, where:
+* Forward-progress rewards are temporarily suppressed
+* Braking behavior is explicitly prioritized under sudden deceleration scenarios
+* Synthetic “cut-in” and abrupt stop events are injected
+This will encourage decisive braking behavior rather than steering-only avoidance.
+
+#### 3. Increased Traffic Density and Interaction Diversity
+The environment will be extended to include:
+* Multiple dynamic vehicles
+* Variable-speed lead cars
+* Merging and lane-change scenarios
+This is a necessary step toward realistic urban and highway autonomy.
+
+#### 4. Integration of Navigation and Route Planning
+A high-level planner will be added to provide:
+* Waypoint-based navigation goals
+* Turn commands and lane-change objectives
+* Hierarchical decision-making (Navigation → Motion Planning → Control)
+This will transition the system from local autonomy to goal-directed driving.
+
+#### 5. Federated Learning Integration
+With a stabilized local agent in place, future research will focus on:
+* Selective Federated Reinforcement Learning (SFRL)
+* Gradient sharing under bandwidth constraints
+* Cross-client policy generalization under heterogeneous environments
+
+### Closing Remark
+These limitations do not undermine the contributions of this work. Instead, they define a clear and realistic roadmap for advancing from a stable local planner toward full-scale, privacy-preserving autonomous driving systems.

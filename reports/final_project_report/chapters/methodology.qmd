@@ -2,81 +2,101 @@
 
 ## Overview of the Approach
 
-Instead of trying to teach the autonomous agent everything at once, which often leads to confusion and failure, we adopted a **Curriculum Learning** strategy. This means we treated the AI like a student driver: first, it learned to stay in the lane (Stage 1), then to control speed (Stage 2), then to drive smoothly (Stage 3), and finally to handle traffic (Stage 6).
+![**The 6-Stage Curriculum Learning Roadmap.** The training process is decomposed into six incremental levels of complexity. It begins with fundamental steering stabilization (Stage 1) and speed regulation (Stage 2), followed by refinement stages for control smoothness (Stage 3) and vector alignment (Stage 4). The final stages introduce advanced behaviors: predictive curvature anticipation (Stage 5) and interactive traffic safety with adaptive cruise control (Stage 6).](/img/curriculum_flowchart.png){#fig-curriculum fig-align="center" width="75%"}
 
-Our system works in two main steps:
-1.  **Perception (The "Eyes"):** A pre-trained neural network (CNN) processes the camera feed to understand the road layout.
-2.  **Control (The "Brain"):** A Reinforcement Learning algorithm (PPO) uses that information to steer, accelerate, and brake.
+Training an autonomous driving agent to simultaneously learn lane keeping, speed regulation, smooth control, and traffic interaction often leads to unstable learning and premature convergence to suboptimal behaviors. To mitigate this, we adopted a **Curriculum Learning** strategy, where task complexity is introduced incrementally.
+
+This approach mirrors human driver training: a learner first masters basic vehicle control, then speed regulation, and finally exposure to complex traffic environments. By decomposing the problem, the agent stabilizes earlier behaviors before encountering higher-order objectives.
+
+
+
+The system architecture is divided into two tightly coupled modules:
+
+1.  **Perception (The "Eyes"):** A pre-trained Convolutional Neural Network (CNN) processes raw RGB camera frames into compact, semantically meaningful feature representations. This reduces dimensionality and removes the need for the RL agent to learn visual features from scratch.
+2.  **Control (The "Brain"):** A **Proximal Policy Optimization (PPO)** agent receives these features and outputs continuous control commands. PPO was selected for its stability in continuous action spaces and robustness against catastrophic policy updates.
+
+---
 
 ## Analysis of the Baseline (The "Broken" Starting Point)
 
-Our development began by analyzing an open-source baseline project (Vadim7s). While functional in theory, our tests revealed critical flaws that made it unsuitable for real-world driving tasks.
+Development began with an audit of an open-source CARLA RL project (*Vadim7s*). Empirical testing revealed fundamental flaws:
 
-### The "Spinning in Circles" Bug
-The original code used a **Discrete Action Space**, meaning the car could only choose from 9 fixed steering angles (like a keyboard with only Left/Right keys).
-* **The Problem:** The car couldn't make small adjustments. It had to steer "Hard Left" or "Hard Right."
-* **The Result:** This caused the car to wobble constantly ("zig-zagging"). Worse, the agent found a "cheat": it realized that driving in tight circles accumulated distance without crashing, so it would get stuck in an infinite loop.
+### 1. The "Spinning in Circles" Bug
+The baseline relied on a **Discrete Action Space**, limiting steering to only 9 predefined angles.
+* **Problem:** Discrete steering forces the agent to oscillate between extreme actions, producing unstable zig-zag motion.
+* **Failure Mode:** The agent exploited a reward loophole by driving in tight circles; since forward distance was rewarded without directional constraints, it accumulated reward indefinitely in a loop.
 
-### The "No Brakes" Issue
-An alternative version of the baseline (`environment.py`) removed the ability to brake entirely and removed accelaration created a function of maintain speed to simplify the code.
-* **The Result:** Agent was only able to steer properly but not learning throttles and brakes.
+### 2. The "No Brakes" Issue
+The baseline removed explicit braking control and automated speed regulation to "simplify" training.
+* **Problem:** Without braking, the agent could not learn deceleration or emergency stopping.
+* **Failure Mode:** The agent became incapable of responding to traffic or sharp curves, as its only tool for safety was steering.
 
+---
 
 ## Our Solution: The 6-Stage Curriculum
 
-To fix these issues, we rebuilt the environment in stages.
+We redesigned the environment and reward structure into six progressive stages.
 
-### Stage 1: Fixing the Steering (Stabilization)
-**Goal:** Stop the car from spinning and keep it in the lane.
-We switched to **Continuous Control**, allowing the car to steer at any precise angle (e.g., 0.5 degrees instead of just 10 degrees). We then introduced a **Centering Reward**.
+### Stage 1: Steering Stabilization
+**Goal:** Enable precise continuous steering and enforce lane centering. We converted the action space to continuous $[ -1, 1 ]$ and introduced a **Lane Centering Reward**.
 
-* **The Logic:** "If you are in the middle of the lane, you get points. If you leave the lane, you lose points."
-    $$R_{lane} = \begin{cases} +2.0 & \text{if centered (< 0.3m)} \\ -5.0 & \text{if off-road (> 1.5m)} \end{cases}$$
-    * *Translation:* This creates a "virtual tunnel." The agent learns that the only way to get a high score is to stay perfectly inside the lines.
+$$R_{lane} = \begin{cases} +2.0 & \text{if centered (< 0.3 m)} \\ -5.0 & \text{if off-road (> 1.5 m)} \end{cases}$$
 
-### Stage 2: Controlling Speed
-**Goal:** Stop the car from stalling or racing.
-In Stage 1, the car would sometimes stop moving to avoid crashing. In Stage 2, we gave it a **Target Speed** of 20 km/h.
+> **Interpretation:** The agent experiences a "virtual tunnel" where high reward exists only near the lane center, eliminating the "spinning" behavior.
 
-* **The Logic:** "The closer you are to 20 km/h, the more points you get."
-    $$R_{speed} = 2.0 - 0.1 \times | \text{Current Speed} - 20 |$$
-    * *Translation:* If the car goes 0 km/h, it gets 0 points. If it goes 20 km/h, it gets 2 points. This naturally encourages the car to hit the gas until it reaches the safe speed.
+### Stage 2: Speed Regulation
+**Goal:** Prevent stalling and encourage forward progress. A **Target Speed Reward** was introduced with a nominal speed of 20 km/h.
 
-### Stage 3: Smooth Driving
-**Goal:** Make the ride comfortable for passengers.
-Even with continuous steering, the AI was "twitchy," making rapid adjustments. We added a **Smoothness Penalty**.
+$$R_{speed} = 2.0 - 0.1 \times | \text{Current Speed} - 20 |$$
 
-* **The Logic:** "Don't jerk the steering wheel."
-    $$P_{smooth} = -0.2 \times | \text{Steer}_{now} - \text{Steer}_{previous} |$$
-    * *Translation:* We look at the difference between the steering angle now and 0.1 seconds ago. If the change is big (jerky), we subtract points. This forces the AI to turn the wheel slowly and smoothly.
+> **Interpretation:** Maximum reward is achieved only at the target speed. This ensures the agent learns controlled acceleration rather than passive safety (stopping).
 
-### Stage 4: Aligning with the Road
-**Goal:** Stop the car from drifting sideways on curves.
-We noticed the car would stay in the lane but point towards the wall ("crabbing"). We added **Vector Alignment**.
+### Stage 3: Control Smoothness
+**Goal:** Eliminate jerky steering. We added a **Temporal Smoothness Penalty**.
 
-* **The Logic:** "Point your nose down the road."
-    $$R_{align} = \vec{v}_{car} \cdot \vec{w}_{road}$$
-    * *Translation:* We use a math operation called a "Dot Product." It compares the direction the car is facing with the direction the lane is going. If they are perfectly parallel, the reward is maximum. If the car is sideways, the reward is zero.
+$$P_{smooth} = -0.2 \times | \text{Steer}_{now} - \text{Steer}_{previous} |$$
 
-### Stage 5: Predicting Curves (The "Look-Ahead")
-**Goal:** Slow down *before* a sharp turn.
-Reactive drivers crash. Good drivers anticipate. We gave the AI the ability to see **3.0 meters ahead**.
+> **Interpretation:** Large differences between consecutive steering actions are penalized, encouraging gradual transitions and passenger comfort.
 
-* **The Logic:** "If the road ahead is curvy, lower the speed limit."
-    $$V_{safe} = 32 - (0.35 \times \text{Curve Severity})$$
-    * *Translation:* On a straight road, the speed limit is 32 km/h. If a sharp turn is coming (high "Curve Severity"), the math automatically lowers the target speed to roughly 15 km/h. This forces the agent to brake early.
+### Stage 4: Vector Alignment
+**Goal:** Correct "crabbing" (diagonal driving) during curves. We used the **Dot Product** of the vehicle and road vectors.
+
+$$R_{align} = \vec{v}_{car} \cdot \vec{w}_{road}$$
+
+* $\vec{v}_{car}$: Vehicle forward direction.
+* $\vec{w}_{road}$: Lane tangent direction.
+
+### Stage 5: Predictive Look-Ahead
+**Goal:** Enable anticipatory braking for curves. The agent was given access to waypoints 3.0 meters ahead to calculate **Curve Severity**.
+
+$$V_{safe} = 32 - (0.35 \times \text{Curve Severity})$$
+
+> **Interpretation:** As curvature increases, the target speed $V_{safe}$ decreases automatically, forcing the agent to transition from reactive to predictive control.
 
 ### Stage 6: Traffic Safety (Adaptive Cruise Control)
-**Goal:** Don't hit the car in front.
-We divided the road into three zones based on the distance to the car ahead ($d_{lead}$).
+**Goal:** Prevent rear-end collisions. We implemented a zone-based distance model relative to the lead vehicle ($d_{lead}$):
 
-1.  **Cruising Zone (> 30m):** "Road is clear." The agent is rewarded for driving fast.
-2.  **Matching Zone (15m - 30m):** "Car ahead." The agent is rewarded for matching the lead car's speed.
-3.  **Danger Zone (< 15m):** "Too close!"
-    * **The Logic:** We applied a "Survival Reward."
-    $$R_{brake} = +10.0 \quad (\text{Only if brake > 50\%})$$
-    * *Translation:* Usually, braking is bad because you stop making progress. But in the Danger Zone, we give the agent a huge bonus (+10 points) *just for hitting the brakes*. This overrides its desire to move forward, preventing a crash.
+* **Cruising Zone (> 30 m):** High-speed reward; minimal constraints.
+* **Matching Zone (15–30 m):** Reward for matching the lead vehicle's speed.
+* **Danger Zone (< 15 m):** Collision risk dominates.
 
-## Hardware Note
 
-We trained this model on an **AMD CPU**. While GPUs are typically faster for Deep Learning, we encountered compatibility issues with our specific graphics card drivers (ROCm). By optimizing our code and using this "Step-by-Step" curriculum, we successfully trained a high-performance agent even without GPU acceleration.
+
+We introduced a **Survival Reward**:
+$$R_{brake} = +10.0 \quad \text{if brake} > 50\%$$
+
+::: {.callout-important}
+### Survival Reward Logic
+Normally, braking reduces progress-based rewards. In the **Danger Zone**, this massive positive bonus overrides that bias, explicitly teaching the agent that braking is preferable to collision, even if forward motion is sacrificed.
+:::
+
+---
+
+## Hardware and Optimization Note
+
+Training was conducted on an **AMD CPU-based system** due to driver incompatibilities with ROCm acceleration. To compensate for limited compute, efficiency was maximized through:
+* Curriculum-based task decomposition.
+* Reduced state dimensionality via CNN features.
+* PPO’s clipped objective to prevent unstable updates.
+
+This enabled stable convergence without the need for large-scale GPU parallelization.

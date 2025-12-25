@@ -1,0 +1,95 @@
+# Results
+## Experimental Setup
+
+The trained **Stage-6 PPO traffic-following policy** was evaluated in the **CARLA Town10HD** environment under deterministic rollout conditions.
+
+* **Evaluation Volume:** 10 independent episodes per run.
+* **Episode Duration:** Fixed at 25 seconds.
+* **Success Criteria:** Termination via *timeout* (indicating sustained stable driving).
+* **Failure Criteria:** Termination via *collision* or *off-road violation*.
+* **Logging:** Data captured via flight-recorder style logger (`test_50k_6thstage_steps`).
+
+---
+
+## Quantitative Performance Summary
+
+Two independent evaluation runs were conducted to assess the consistency of the model.
+
+### Run-1 Summary
+* **Success Rate:** 80% (8/10 episodes)
+* **Failure Mode:** Collisions (Episodes 1 and 6)
+* **Avg Speed Range:** 9.7 – 12.7 km/h
+* **Control:** Near-zero brake usage; moderate steering magnitude ($\approx$ 0.40–0.53).
+
+### Run-2 Summary
+* **Success Rate:** 90% (9/10 episodes)
+* **Failure Mode:** Single early collision (Episode 1)
+* **Avg Speed Range:** 9.2 – 14.0 km/h
+* **Control:** Slightly higher steering variance than Run-1.
+
+---
+
+## Aggregated Episode Results (Representative Run)
+
+| Episode | Status | Termination | Avg Speed (km/h) | Avg Brake | Avg Steer |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| 1 | **Failed** | Collision | 11.6 | 0.00 | 0.40 |
+| 2 | Passed | Timeout | 11.7 | 0.00 | 0.44 |
+| 3 | Passed | Timeout | 11.8 | 0.00 | 0.39 |
+| 4 | Passed | Timeout | 10.8 | 0.00 | 0.43 |
+| 5 | Passed | Timeout | 12.7 | 0.00 | 0.53 |
+| 6 | **Failed** | Collision | 11.2 | 0.00 | 0.48 |
+| 7 | Passed | Timeout | 11.4 | 0.00 | 0.45 |
+| 8 | Passed | Timeout | 9.7 | 0.00 | 0.43 |
+| 9 | Passed | Timeout | 12.1 | 0.00 | 0.39 |
+| 10 | Passed | Timeout | 10.8 | 0.00 | 0.41 |
+
+**Overall Success Rate:** 80%
+
+---
+
+## Behavioral Analysis
+
+### 1. Stability and Lane Keeping
+* **Lane Offset:** Remained near zero in successful episodes.
+* **Lane Centering:** Strong behavior noted; zero off-road terminations.
+* **Heading Error:** Generally bounded, spiking only during collision events.
+
+### 2. Speed Control
+* The agent consistently matched the lead vehicle speed ($\approx$ 12 km/h).
+* **Reward Shaping:** Effective, as speed oscillations were limited.
+* **Observation:** Occasional over-acceleration in curves during higher-speed episodes ($\ge$ 14 km/h).
+
+### 3. Control Smoothness
+* **Brake Usage:** $\approx$ 0. This indicates the policy prefers **throttle modulation** over active braking.
+* **Steering:** Moderate magnitude. The policy is stable but relies on frequent corrective steering rather than a smooth trajectory.
+
+---
+
+## Failure Case Analysis (Critical)
+
+Collisions were not random; they consistently occurred under specific conditions:
+1.  **Early Episode Instability:** Issues stabilizing immediately after initialization.
+2.  **Sharp Curvature:** Sharp steering commands combined with insufficient speed reduction.
+3.  **High Heading Error:** Difficulties during curve transitions.
+
+> **Key Finding:** The policy relies on steering correction rather than anticipatory braking. Emergency deceleration behavior is not yet robust.
+
+---
+
+::: {.callout-note}
+## Key Takeaways (Honest Assessment)
+
+### What works well 
+* Stable lane keeping and reliable traffic following.
+* High timeout-based success rate (80–90%).
+* Zero off-road failures.
+
+### What is still weak 
+* Collision avoidance in sharp curvature.
+* **Under-utilization of braking.**
+* Over-reliance on steering corrections to stay on track.
+* Initial stability at the start of episodes.
+:::
+
+**Conclusion:** The model is functionally stable but not yet safety-optimal.

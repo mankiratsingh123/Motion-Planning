@@ -8,6 +8,7 @@ While Level 2 and Level 3 autonomy (Advanced Driver Assistance Systems) are beco
 
 However, the path to deploying DRL in the real world is obstructed by two major hurdles: **Data Privacy** and **Model Stability**. Collecting the massive datasets required to train these models centrally poses significant privacy risks and bandwidth costs. Federated Learning (FL) offers a decentralized solution, but it requires reliable, high-performing local agents to function effectively. This project addresses the critical need for a stable, privacy-ready local motion planner.
 
+
 ### Existing System
 
 The landscape of motion planning is currently divided into two dominant methodologies: Classical approaches and Learning-based approaches.
@@ -30,6 +31,10 @@ While the theoretical benefits of Federated Learning are clear, practical implem
 * **Convergence Failures:** Basic PPO implementations often collapse after 50,000 steps, failing to learn meaningful policies.
 
 These "broken" baselines cannot serve as nodes in a Federated Learning network. Therefore, before Federated Learning can be realized, there is an urgent need to engineer a **stabilized, modular RL agent** capable of reliable Stage-6 autonomy.
+
+![**General reinforcement learning framework** showing the interaction between an agent and its environment, where the agent processes raw input data, takes actions, and receives feedback to produce optimized outputs.](/img/rl_1.png){#fig-ppo fig-align="center" width="55%"}
+
+![**Proximal Policy Optimization (PPO)** based training loop for fine-tuning a Large Language Model. The LLM generates responses to prompts, which are scored by a reward model. PPO then updates the LLM policy using these rewards while constraining policy updates to remain close to the previous iteration, ensuring stable and controlled learning.](/img/ppo_clipping.png){#fig-ppo fig-align="center" width="55%"}
 
 ## Objectives of Project
 
