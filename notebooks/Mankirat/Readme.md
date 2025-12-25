@@ -32,7 +32,7 @@ This project implements a custom OpenAI Gym environment (`Enviornment_6.py`) for
         self.cnn_model = load_model('path/to/your/model.h5', compile=True)
         ```
 
-## 🚀 Usage
+##  Usage
 
 ### Running the Environment
 Ensure the CARLA server is running on `localhost:2000`.
