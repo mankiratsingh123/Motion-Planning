@@ -1,51 +1,50 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/gBqQjGdd)
-[![Open in Visual Studio Code](https://classroom.github.com/assets/open-in-vscode-2e0aaae1b6195c2367325f4f02e2d04e9abb55f0b24a779b69b11b9e10269abc.svg)](https://classroom.github.com/online_ide?assignment_repo_id=20663205&assignment_repo_type=AssignmentRepo)
-Project Instructions
-==============================
+# Autonomous Driving RL Environment (CARLA)
 
-This repo contains the instructions for a machine learning project. 
+This project implements a custom OpenAI Gym environment (`Enviornment_6.py`) for training autonomous driving agents using the CARLA simulator (Version 0.9.15). It integrates a Convolutional Neural Network (CNN) for visual state processing and uses a continuous action space for vehicle control.
 
-**Do Not Forget to mention the Python Version being used and complete the requirements.txt fil**
+## Features
+* **Custom Gym Environment:** Fully compatible with OpenAI Gym API (`gym.Env`).
+* **Visual Perception:** Uses a Semantic Segmentation camera processed via a pre-trained CNN.
+* **Reward Function:** Incentivizes lane keeping, speed matching, and smooth control while penalizing collisions and drift.
+* **Lead Car Logic:** Includes a scripted lead vehicle to practice distance keeping and overtaking logic.
 
-Project Organization
-------------
+## Prerequisites
+* **Python 3.7.9**
+* **CARLA Simulator:** Version 0.9.15 (Must be running in server mode)
+* **Pre-trained CNN:** A `.h5` model file is required for the environment to initialize.
 
-    ├── README.md          <- The top-level README for describing highlights for using this ML project.
-    │
-    ├── notebooks          <- Jupyter notebooks. Naming convention should snake case.
-    │
-    ├── reports            
-    │   └── figures        <- Generated graphics and figures to be used in reporting
-    │   └── README.md      <- Youtube Video Link
-    │   └── final_project_report <- final report .pdf format and supporting files
-    │   └── presentation   <-  final power point presentation 
-    |
-    ├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-    │                         generated with `pip freeze > requirements.txt`
-    │
-    ├── src                <- Source code for use in this project.
-       ├── __init__.py    <- Makes src a Python module
-       ├── data
-       │   ├── processed      <- The final, canonical data sets for modeling.
-       │   └── raw            <- The original, immutable data dump.
-       │
-       ├── preprocessing_data           <- Scripts to download or generate data and pre-process the data
-       │   └── pre-processing.py
-       │
-       ├── feature_engineering       <- Scripts to turn raw data into features for modeling
-       │   └── build_features.py
-       │
-       ├── models         <- Scripts to train models and then use trained models to make
-       │   │                 predictions
-       │   ├── predict_model.py
-       │   └── train_model.py
-       │
-       └── visualization  <- Scripts to create exploratory and results oriented visualizations
-       │   └── visualize.py  
-       │
-       └── main.py  <- main script to run all the models and call appropriate functions
-       |
-       ├── LICENSE  <- LICENSE terms to be included for the use of the source code distribution
+## Installation
 
+1.  **Clone the repository:**
+    ```bash
+    git clone 
+    ```
 
-# Test change
+2.  **Install dependencies:**
+    ```bash
+    pip install numpy opencv-python gym tensorflow carla
+    ```
+
+3.  **Model Setup:**
+    * Place your pre-trained CNN model (e.g., `model_saved_from_CNN.h5`) in the project directory.
+    * **Crucial:** Update the path in `Enviornment_6.py` (line 74) to point to your local model file:
+        ```python
+        self.cnn_model = load_model('path/to/your/model.h5', compile=True)
+        ```
+
+##  Usage
+
+### Running the Environment
+Ensure the CARLA server is running on `localhost:2000`.
+
+```python
+from Enviornment_6 import CarEnv
+
+env = CarEnv()
+obs = env.reset()
+
+done = False
+while not done:
+    # Action format: [Steer, Throttle, Brake]
+    action = [0.0, 0.5, 0.0] 
+    obs, reward, done, info = env.step(action)

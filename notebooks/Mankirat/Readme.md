@@ -9,7 +9,7 @@ This project implements a custom OpenAI Gym environment (`Enviornment_6.py`) for
 * **Lead Car Logic:** Includes a scripted lead vehicle to practice distance keeping and overtaking logic.
 
 ## Prerequisites
-* **Python 3.7+**
+* **Python 3.7.9**
 * **CARLA Simulator:** Version 0.9.15 (Must be running in server mode)
 * **Pre-trained CNN:** A `.h5` model file is required for the environment to initialize.
 
